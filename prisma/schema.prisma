@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+model Order {
+  id             Int         @id @default(autoincrement())
+  userId         String?
+  user           User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt      DateTime    @default(now())
+  total          Float
+  discountCode   String?
+  discountAmount Float       @default(0)
+  shippingCost   Float       @default(0)
+  addressId      Int?
+  address        Address?    @relation(fields: [addressId], references: [id], onDelete: SetNull)
+  items          OrderItem[]
+}
+model OrderItem {
+  id           Int    @id @default(autoincrement())
+  orderId      Int
+  order        Order  @relation(fields: [orderId], references: [id])
+  productId    Int
+  title        String
+  price        Float
+  quantity     Int
+  image        String
+  variantLabel String?
+  review       Review?
+}
+model ProductVariant {
+  id        Int     @id @default(autoincrement())
+  productId Int
+  sku       String  @unique
+  combo     String
+  stock     Int     @default(0)
+  active    Boolean @default(true)
+}
+model DiscountCode {
+  id           Int      @id @default(autoincrement())
+  code         String   @unique
+  type         String   
+  value        Float    
+  minCartTotal Float?   
+  validFrom    DateTime
+  validUntil   DateTime
+  active       Boolean  @default(true)
+}
+model User {
+  id            String    @id @default(cuid())
+  username      String?   @unique
+  password      String?
+  role          String    @default("user")
+  orders        Order[]
+  reviews       Review[]
+  wishlist      Wishlist[]
+  addresses     Address[]
+}
+model Country {
+  id           Int       @id @default(autoincrement())
+  name         String    @unique
+  shippingRate Float
+  addresses    Address[]
+}
+model Address {
+  id          Int      @id @default(autoincrement())
+  userId      String?
+  countryId   Int
+  addressText String
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  country     Country  @relation(fields: [countryId], references: [id])
+  orders      Order[]
+}
+model Review {
+  id          Int      @id @default(autoincrement())
+  productId   Int
+  userId      String
+  rating      Int
+  comment     String?
+  createdAt   DateTime @default(now())
+  orderItemId Int?     @unique
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orderItem   OrderItem? @relation(fields: [orderItemId], references: [id], onDelete: SetNull)
+}
+model Wishlist {
+  id        Int      @id @default(autoincrement())
+  productId Int
+  userId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+model ProductOverride {
+  productId Int     @id
+  price     Float?
+  stock     Int?
+  updatedAt DateTime @default(now()) @updatedAt
+}
